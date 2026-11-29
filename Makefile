@@ -89,6 +89,23 @@ check-python: build/parser.wasm build/signer.wasm $(WAMR_BUILD)/libiwasm.$(WAMR_
 	diff build/host-v8.out build/host-python.out && echo "JavaScript on V8 and Python on WAMR agree"
 .PHONY: check-python
 
+# The seed and key layer against libwally-core, which Core has no RPC for (tools/check_against_wally.py).
+# libwally is an oracle here and never a dependency: it is asked the same questions, nothing links to it
+WALLY_PYTHON ?= python3
+WALLY_VENV := build/wally
+check-wally-diff: build/signer.wasm $(WAMR_BUILD)/libiwasm.$(WAMR_LIB_EXT)
+	@$(WALLY_PYTHON) -c "import wallycore" 2>/dev/null || { echo \
+	  "no wallycore for $(WALLY_PYTHON): make wally-deps, then make check-wally-diff WALLY_PYTHON=$(WALLY_VENV)/bin/python"; exit 1; }
+	BITWASM_SIGNER_LIBIWASM=$(abspath $(WAMR_BUILD))/libiwasm.$(WAMR_LIB_EXT) \
+	  $(WALLY_PYTHON) tools/check_against_wally.py build/signer.wasm
+.PHONY: check-wally-diff
+
+# wallycore publishes no wheel for the newest CPython, so the oracle gets a 3.11 environment of its own
+wally-deps:
+	uv venv -p 3.11 $(WALLY_VENV)
+	uv pip install --python $(WALLY_VENV)/bin/python wallycore
+.PHONY: wally-deps
+
 check-deps:
 	@test -d $(SECP) || { echo "run make deps first"; exit 1; }
 	@cd $(SECP) && test "$$(git rev-parse HEAD)" = "$(SECP_REV)" \
