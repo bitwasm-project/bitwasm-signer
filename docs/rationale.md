@@ -39,6 +39,49 @@ need their own fixes.
 
 The [platform diagram](everywhere.md) lists where the modules have run and what those runs checked.
 
+## Why not libwally-core
+
+[libwally-core](https://github.com/ElementsProject/libwally-core) is the alternative this is most
+often measured against: an independent implementation of the same primitives, maintained by
+Blockstream and used in production by Green and Jade. It is also the second oracle for this signer's
+seed and key layer (`make check-wally-diff`).
+
+**It is not an argument about size.** libwally 1.6.1 was built for a bare-metal Cortex-M33 and
+measured on the work a signer actually does — parse a PSBT, read the amounts and an address for each
+output, sign, serialize — with every allocation routed through an arena installed with
+`wally_set_operations`. The RAM figures are from a wasm32 build, which has the 4-byte pointers an
+RP2350 has, so the structures are the size they would be on the device:
+
+| | peak live | arena, no reuse |
+|---|---:|---:|
+| 1 P2WPKH input (a 279-byte PSBT) | 1.9 KB | 2.6 KB |
+| 10 P2WPKH inputs with their previous transactions (2,355 bytes) | 12.6 KB | 19.0 KB |
+| 10 P2TR key-path inputs (1,649 bytes) | 10.4 KB | 15.8 KB |
+| 10 inputs of a 2-of-3 P2WSH (4,041 bytes) | 13.0 KB | 20.4 KB |
+
+Every input was signed in each case, so these are the figures for the whole job and not for an
+early return.
+
+Built `-Os` for a Cortex-M33 and linked with `--gc-sections`, that parse-and-sign path is 95 KB of
+flash and 0.4 KB of static RAM, with secp256k1's precomputed tables reduced
+(`ECMULT_WINDOW_SIZE=2`, `ECMULT_GEN_KB=2`; the library defaults put 1.2 MB of tables in flash
+instead of 62 KB). For comparison, this signer's own C compiles to 88 KB for the same target.
+
+**So libwally would fit on the device this runs on, and the reasons are elsewhere.** Two of them are
+properties of how the code is split rather than of any function in it, so a library of primitives
+cannot supply them:
+
+- **the parser cannot reach the key.** Linked into one program, the code that reads bytes an
+  attacker chose shares an address space with the key material. That boundary is
+  [why there are two modules](#why-two-modules).
+- **the signer refuses anything but the plan it was shown.** It re-derives every key, decides for
+  itself what is change, and requires the plan's SHA-256 to match what it displayed. That is a
+  property of the two modules together, not of a signing function.
+
+The third is the build: the same wasm file runs on a microcontroller, in a browser, on Android and
+on iOS. libwally means a native build for each — JNI or the NDK, an XCFramework — which is what the
+[README](../README.md) says this avoids.
+
 ## What you can check
 
 | | |
