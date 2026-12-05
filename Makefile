@@ -90,7 +90,7 @@ check-python: build/parser.wasm build/signer.wasm $(WAMR_BUILD)/libiwasm.$(WAMR_
 .PHONY: check-python
 
 # The seed and key layer against libwally-core, which Core has no RPC for (tools/check_against_wally.py).
-# libwally is an oracle here and never a dependency: it is asked the same questions, nothing links to it
+# libwally is an oracle here and never a dependency: it is asked the same questions, no shipped module links to it
 WALLY_PYTHON ?= python3
 WALLY_VENV := build/wally
 check-wally-diff: build/signer.wasm $(WAMR_BUILD)/libiwasm.$(WAMR_LIB_EXT)
@@ -332,11 +332,11 @@ WALLY     := third_party/libwally-core
 WALLY_REV := d37ad98f717f61890c728c2f7f403577f1d53346
 WALLY_LIB := build/wally-lib
 
-wally-deps:
+wally-parser-deps:
 	mkdir -p third_party
 	git clone --filter=blob:none https://github.com/ElementsProject/libwally-core.git $(WALLY)
 	cd $(WALLY) && git checkout --detach $(WALLY_REV) && git submodule update --init --depth 1 src/secp256k1
-.PHONY: wally-deps
+.PHONY: wally-parser-deps
 
 # Not -DCMAKE_TRY_COMPILE_TARGET_TYPE=STATIC_LIBRARY: without a link, the check finds memset_s, which wasi-libc lacks
 $(WALLY_LIB)/src/libwallycore.a:

@@ -6,7 +6,7 @@ and outputs get a key, and when, is the C's policy rewritten over libwally's str
 `parser_parse` is here: no finalize, no UR. It exists to compare against, not to ship.
 
 ```
-make wally-deps          # libwally-core at its pinned commit
+make wally-parser-deps   # libwally-core at its pinned commit
 make check-wally-plan    # accept/reject and the whole plan, against build/parser.wasm
 ```
 
