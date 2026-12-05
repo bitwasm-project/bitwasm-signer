@@ -8,7 +8,7 @@ The module has **zero imports**
 and does not use WASI, so any runtime that can execute WebAssembly works: WAMR on a microcontroller,
 V8 or JavaScriptCore in a browser, wasmtime, wasmi, Chicory (JVM), WasmKit (Swift), WasmEdge.
 
-This file describes ABI **version 2** (`plan_t.version`). Sizes and offsets below are asserted at
+This file describes ABI **version 4** (`plan_t.version`). Sizes and offsets below are asserted at
 compile time in `include/plan.h` and are stable for a given version.
 
 ## The module
@@ -16,7 +16,7 @@ compile time in `include/plan.h` and are stable for a given version.
 ```
 imports   none
 memory    exported as "memory", 3 pages (196,608 bytes), not growable
-globals   __data_end, __heap_base (both 137760; the module never allocates)
+globals   __data_end, __heap_base (both 151872; the module never allocates)
 ```
 
 All buffers are static. The exported accessors return **offsets into the linear memory**,
@@ -127,7 +127,7 @@ if (rc !== 0) throw new Error("P_ERR " + rc);
 // 3. read the plan. Offsets are in this document; never hard-code the buffer address
 const plan = w.parser_plan();
 if (dv.getUint32(plan, true) !== 0x4e4c5042) throw new Error("bad magic");  // "BPLN"
-if (dv.getUint32(plan + 4, true) !== 2) throw new Error("unknown ABI version");
+if (dv.getUint32(plan + 4, true) !== 4) throw new Error("unknown ABI version");
 
 const nIn = u8[plan + 16], nOut = u8[plan + 17];
 let totalIn = 0n, totalOut = 0n;
@@ -151,7 +151,7 @@ that scriptPubKey is the host's job — see [What the host must still do](#what-
 Host libraries for other languages, each runnable with `make run`, are in
 [`hosts/`](../hosts): Kotlin on Chicory, Swift on WasmKit.
 
-## Memory map (version 3, informative)
+## Memory map (version 4, informative)
 
 Offsets are what the accessors return today. **Do not hard-code them**; call the accessors.
 

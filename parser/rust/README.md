@@ -33,7 +33,7 @@ Getting there took two corrections, both of which inflated an earlier measuremen
 
 - **Cargo's default wasm stack is 1 MB.** Without `-zstack-size` the linear memory came to 18 pages
   against the C's 3 — it would not have fitted on the device at all. `.cargo/config.toml` sets it to
-  48 KB, which is what this needs; 32 KB is not enough, because Rust passes `Parsed` (the 6,712-byte
+  48 KB, which is what this needs; 32 KB is not enough, because Rust passes `Parsed` (the 13,368-byte
   plan plus its side tables) by value where the C passed a pointer
 - **The working arrays belonged in `static`, not on the stack.** The sampler's 1,024 weights, its
   aliases and the shuffle's index array are 22 KB, and the linker reserves the deepest stack any path
